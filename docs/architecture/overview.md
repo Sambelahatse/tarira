@@ -1,0 +1,106 @@
+# Tarira — Architecture overview
+
+**Status:** proposed baseline, subject to revision as implementation starts.
+
+## 1. Product boundaries
+
+Tarira is a multi-family genealogy platform. A family is an independent tree and a security boundary. A user account may participate in multiple trees through separate memberships.
+
+The system distinguishes:
+
+1. **Account identity** — the authenticated Tarira user (`users`).
+2. **Genealogical record** — a person as represented inside one family tree (`persons`).
+3. **Cross-tree match** — an explicitly approved association between two local person records (`person_links`).
+
+There is no globally shared person profile. Cross-tree matching does not merge records, synchronize private fields, or grant membership in another family.
+
+## 2. Proposed monorepo
+
+```text
+tarira/
+├── apps/
+│   ├── web/                 # React + TypeScript + Vite
+│   └── api/                 # NestJS + TypeScript
+├── packages/
+│   ├── database/            # Prisma schema, migrations, seed tooling
+│   └── shared/              # Shared contracts and validation (when justified)
+├── docs/
+│   ├── architecture/
+│   └── product/
+├── .github/
+│   └── workflows/
+├── .env.example
+├── .gitignore
+├── package.json             # Bun workspaces
+└── README.md
+```
+
+Avoid creating shared packages until there is a real shared use case. Keep domain logic in the API domain modules rather than putting business rules in generic utilities.
+
+## 3. Technology baseline
+
+| Concern | Proposed choice |
+|---|---|
+| Web | React, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| API | NestJS, TypeScript, REST |
+| API contract | OpenAPI / Swagger |
+| Database | PostgreSQL |
+| ORM and migrations | Prisma |
+| Package manager / workspaces | Bun |
+| API runtime | Node.js initially, for predictable NestJS compatibility |
+| Media | Cloudinary |
+| Hosting | Render |
+| Database hosting | Neon PostgreSQL |
+| CI | GitHub Actions |
+
+Bun is the package manager and workspace tool. Runtime compatibility will be tested before choosing Bun as the API runtime; the initial deployment target for NestJS is Node.js.
+
+## 4. API domain modules
+
+- Authentication and account lifecycle
+- Families and memberships
+- Invitations
+- People and person profiles
+- Parent-child relationships
+- Unions and union participants
+- Cross-tree person links
+- Family events
+- Media and attachments
+- Audit trail
+- Localization and user preferences
+
+Every family-scoped query must be authorized against the authenticated user's active membership and role. Never trust a client-supplied family ID as proof of access.
+
+## 5. Security invariants
+
+- A family is a tenant and a data-isolation boundary.
+- Membership is explicit and scoped to a family.
+- Invitation tokens are random, single-use, expiring, and stored as hashes.
+- A family must always retain at least one active administrator.
+- Cross-tree links require approval from administrators on both sides.
+- A cross-tree link exposes only the minimum information needed to review the request.
+- No access to the target tree is granted by accepting a person link.
+- Living-person records should default to restricted visibility.
+- Sensitive mutations are recorded in an audit log.
+- Authorization is enforced in the API, not only in the UI.
+
+## 6. Repository workflow
+
+- `main`: stable, releasable code.
+- `develop`: integration branch for ongoing work.
+- Feature branches: `feature/<short-description>`.
+- Fix branches: `fix/<short-description>`.
+
+Changes should be proposed through pull requests. CI checks and branch protection will be configured before the first substantial implementation merge.
+
+## 7. Open decisions
+
+The following should be decided before implementing the corresponding feature:
+
+- Authentication provider and account recovery flow.
+- Exact privacy levels and consent rules for living people.
+- Whether family administrators can configure custom roles.
+- Media retention, quotas, and export formats.
+- Data export and account/family deletion policy.
+- Legal basis and consent workflow for handling personal data.
