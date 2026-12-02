@@ -188,6 +188,14 @@ Workflow and rules:
 
 The application should display proposal status and reviewer feedback to its submitter. Notification delivery can be added later and is not required for the core data model.
 
+### Direct person-record editing by admins and editors
+
+Active family `admin` and `editor` memberships may directly create and update official person records in their own family, subject to person-level visibility, same-family ownership, field-level validation, and audit logging. Only active family admins may change a person's visibility or manage `person_access_grants`.
+
+An active `member` cannot directly change an official person record. A member may submit a create or update proposal through `proposed_changes`; an active family admin other than the submitter must review it. Editors may also submit proposals, but their direct editing permissions do not grant proposal-review permissions. A submitter cannot approve their own proposal, even if their role later changes.
+
+Person archival and permanent deletion follow the separate rules in the Person archival and permanent deletion section.
+
 ### Direct relationship management by editors and admins
 
 Active family `admin` and `editor` memberships may directly create, update, and remove official genealogical relationships within their own family, without proposal review. This applies to:
