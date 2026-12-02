@@ -1,0 +1,238 @@
+# Tarira — Initial data model
+
+**Status:** conceptual relational model. This is not yet a Prisma schema or a database migration.
+
+## 1. Core modeling principles
+
+- One `families` row represents one independent genealogical tree.
+- A user can belong to many families; membership and role are scoped to each family.
+- A `persons` row belongs to exactly one family. The same real-world individual may therefore have separate local records in different trees.
+- Cross-tree matching is represented by `person_links`; it never merges local records.
+- Parent-child relationships and unions are separate concepts.
+- Genealogical dates may be incomplete or estimated.
+- Family-scoped data must always be queried through an authorized family context.
+
+## 2. Entities
+
+### `users`
+
+Authenticated Tarira accounts.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `email` (unique, normalized)
+- `password_hash` (nullable if an external identity provider is used)
+- `display_name`
+- `preferred_locale` (`fr` or `mg`)
+- `email_verified_at`
+- `created_at`, `updated_at`, `deleted_at`
+
+Authentication credentials must never be stored in plaintext.
+
+### `families`
+
+One row per independent family tree.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `name`, `description`
+- `created_by` (FK → users)
+- `default_locale` (`fr` or `mg`)
+- `visibility` (private by default)
+- `created_at`, `updated_at`, `archived_at`
+
+### `family_memberships`
+
+Joins users to family trees and stores the role in that tree.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `user_id` (FK → users)
+- `role` (`admin`, `editor`, `member`)
+- `status` (`active`, `suspended`, `left`)
+- `joined_at`, `created_at`, `updated_at`
+
+Constraints:
+- Unique `(family_id, user_id)`.
+- Only active memberships grant access.
+- A family must always have at least one active admin. Enforce this in a transaction/service rule; a simple row-level check cannot guarantee it.
+
+### `family_invitations`
+
+Invitation-based access to a family.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `email` (normalized)
+- `proposed_role`
+- `token_hash` (unique)
+- `invited_by` (FK → users)
+- `expires_at`, `accepted_at`, `revoked_at`, `created_at`
+
+Invitation tokens should be generated with a cryptographically secure random generator, shown only once, stored as hashes, and expire. Acceptance must verify the intended email/account and create or activate the membership transactionally.
+
+### `persons`
+
+A local genealogical record belonging to exactly one tree.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `first_names`, `last_name`, `birth_name` (nullable where unknown)
+- `gender` (optional; do not force a value)
+- `biography`
+- `birth_date_value`, `birth_date_precision`, `birth_date_end`
+- `birth_place`
+- `death_date_value`, `death_date_precision`, `death_date_end`
+- `death_place`
+- `is_living` (unknown should be representable)
+- `visibility` (restricted by default for living people)
+- `created_by`, `updated_by` (FK → users)
+- `created_at`, `updated_at`, `archived_at`
+
+Date precision should support at least `exact`, `month`, `year`, `approximate`, `before`, `after`, and `range`. Do not fabricate day/month values for an uncertain date. The API should validate the combination of date value, precision, and optional end value.
+
+A database constraint or service rule must ensure that referenced people and their family IDs belong to the same family for every intra-tree relationship.
+
+### `parent_child_relations`
+
+Parent-child edges are separate records, not fixed `father_id` / `mother_id` columns.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `parent_person_id` (FK → persons)
+- `child_person_id` (FK → persons)
+- `relation_type` (`biological`, `adoptive`, `legal`, `step`, `guardian`, `other`)
+- `notes`
+- `created_by`, `created_at`, `updated_at`
+
+Constraints and validation:
+- Parent and child must be different people.
+- Both people must belong to the stated family.
+- Prevent duplicate equivalent edges.
+- Detect and reject ancestry cycles.
+- Do not assume every person has exactly two parents.
+
+### `unions` and `union_participants`
+
+Unions are independent from parent-child edges. This supports marriages, partnerships, multiple unions, and family recomposition.
+
+`unions` suggested fields:
+- `id`, `family_id`
+- `union_type` (`marriage`, `partnership`, `other`)
+- `status` (for example `ongoing`, `ended`, `unknown`)
+- `start_date_value`, `start_date_precision`
+- `end_date_value`, `end_date_precision`
+- `notes`, `created_by`, `created_at`, `updated_at`
+
+`union_participants` suggested fields:
+- `union_id` (FK → unions)
+- `person_id` (FK → persons)
+- Composite primary key `(union_id, person_id)`.
+
+Every participant must belong to the same family as the union. Use a join table rather than fixed `person_a_id` / `person_b_id` columns so the model is not artificially limited to two participants.
+
+### `person_links`
+
+An explicit proposed match between two local person records in different family trees.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `source_family_id`, `source_person_id`
+- `target_family_id`, `target_person_id`
+- `status` (`pending`, `accepted`, `rejected`, `revoked`)
+- `requested_by` (FK → users)
+- `source_approved_by`, `target_approved_by` (FK → users, nullable)
+- `requested_at`, `resolved_at`, `revoked_at`
+- `review_note` (avoid copying sensitive profile details)
+
+Rules:
+1. Source and target families must be different.
+2. Each person must belong to the family specified alongside it.
+3. The requester must be an active administrator of the source family.
+4. A separate active administrator of the target family must approve the request.
+5. The link becomes `accepted` only after both sides' approvals have been recorded.
+6. Rejection or revocation must retain an audit trail.
+7. A link never merges records, copies profile fields, changes family membership, or grants access to the other tree.
+8. Review notifications and screens expose only the minimum information needed; target profile details are not disclosed before authorization.
+9. Do not infer transitive identity: if A is linked to B and B to C, do not automatically link A to C.
+
+A future implementation may add a dedicated approval-history table to preserve every approval/rejection action, rather than relying only on the current status columns. This is recommended if multiple review rounds are supported.
+
+### `family_events`
+
+Family-scoped events such as births, deaths, weddings, reunions, and anniversaries.
+
+Suggested fields:
+- `id`, `family_id`
+- `event_type`, `title`, `description`
+- `event_date_value`, `event_date_precision`
+- `place`
+- `created_by`, `created_at`, `updated_at`
+
+Use `family_event_people` (`event_id`, `person_id`, optional `participant_role`) to associate multiple people with an event.
+
+### `media_assets` and associations
+
+Store metadata for uploaded files; store file bytes with a dedicated media provider.
+
+`media_assets` suggested fields:
+- `id`, `family_id`
+- `provider`, `provider_asset_id`, `storage_url`
+- `original_filename`, `mime_type`, `size_bytes`
+- `uploaded_by`, `created_at`, `deleted_at`
+
+Use explicit association tables such as `person_media` and `family_event_media` with foreign keys. Validate that the associated record belongs to the same family as the asset. Do not accept arbitrary client-provided storage URLs as trusted media.
+
+### `audit_logs`
+
+Append-only records for security-relevant actions.
+
+Suggested fields:
+- `id`, `family_id` (nullable for account-level actions)
+- `actor_user_id`
+- `action`, `entity_type`, `entity_id`
+- `metadata` (minimal JSON; never store passwords, tokens, or unnecessary sensitive data)
+- `created_at`
+
+Audit at least membership/role changes, invitations, person-link decisions, sensitive profile edits, exports, and destructive operations.
+
+## 3. Simplified relationship map
+
+```text
+users ──< family_memberships >── families
+families ──< persons
+families ──< family_invitations
+families ──< parent_child_relations >── persons
+families ──< unions ──< union_participants >── persons
+families ──< family_events ──< family_event_people >── persons
+families ──< media_assets ──< person_media >── persons
+
+person_links:
+  (source family, source person) ── approved cross-tree match ──
+  (target family, target person)
+```
+
+## 4. Data isolation and authorization
+
+- Resolve the active user's membership before reading or mutating family-scoped records.
+- Include `family_id` in all family-scoped repository operations.
+- Validate same-family ownership for every intra-tree foreign-key relationship.
+- Never expose a person-link target's private details merely because a link was requested.
+- Treat accepted links as identity assertions only, not as authorization grants.
+- Use database transactions for membership changes, administrator protection, invitation acceptance, and two-sided link approval.
+- Consider PostgreSQL row-level security as an additional defense-in-depth layer; it does not replace API authorization.
+
+## 5. Migration and implementation order
+
+1. Accounts, families, memberships, and invitations.
+2. Person records and date precision.
+3. Parent-child relations and cycle validation.
+4. Unions and participants.
+5. Cross-tree person-link requests and two-sided approvals.
+6. Events, media, and audit logs.
+
+Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, deletion policies, and integration tests for tenant isolation and cross-tree authorization.
