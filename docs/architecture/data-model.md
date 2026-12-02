@@ -129,6 +129,38 @@ A future version may add time-bounded grants and approval workflows, but the ini
 
 A database constraint or service rule must ensure that referenced people and their family IDs belong to the same family for every intra-tree relationship.
 
+### `proposed_changes`
+
+A review workflow for suggestions submitted by ordinary family members. It separates proposed content from the official genealogical records.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `entity_type` (for example `person`, `parent_child_relation`, `union`, `family_event`)
+- `entity_id` (nullable for a proposal to create a new record)
+- `operation` (`create`, `update`; deletion requests are out of scope for the initial version)
+- `proposed_data` (JSON containing only validated, allow-listed fields for the entity type)
+- `base_version` or `base_updated_at` (the official record version observed when the proposal was submitted; null for create)
+- `status` (`pending`, `needs_changes`, `approved`, `rejected`, `withdrawn`)
+- `submitted_by` (FK → users)
+- `reviewed_by` (FK → users, nullable)
+- `review_note` (nullable)
+- `created_at`, `updated_at`, `reviewed_at`, `applied_at`
+
+Workflow and rules:
+1. An active member may submit a create or update proposal for supported family data. Submission never changes the official record.
+2. An active `editor` or `admin` of that same family may review it. The submitter cannot approve their own proposal, even if they also have an elevated role; a different eligible reviewer must act.
+3. Reviewers may approve, reject, or request changes. A request for changes sets `needs_changes`; the submitter may revise and resubmit it, returning it to `pending`.
+4. Approval applies the proposal to the official record in a transaction, revalidating permissions, family ownership, privacy, and business constraints at approval time.
+5. For updates, compare `base_version` / `base_updated_at` with the current record. If the official record changed meanwhile, do not silently overwrite it: mark it for renewed review or conflict resolution.
+6. A proposal must not bypass person visibility. A member may only propose changes to a person they are authorized to access. Review queues must not disclose protected record details to unauthorized reviewers.
+7. The initial member workflow cannot change visibility settings, grant person access, manage memberships or roles, alter cross-tree approvals, or perform destructive deletion. Those remain administrator-controlled operations.
+8. Validate proposed JSON against a strict schema per entity type; reject unknown fields and client-supplied family IDs, ownership fields, audit fields, or privileged flags.
+9. Keep the submitted payload and review outcome for traceability. Record approval/rejection and application in `audit_logs`; do not store secrets or unnecessary sensitive data in review notes.
+10. A member may withdraw their own pending proposal. Approved, rejected, or withdrawn proposals remain historical records and cannot be silently rewritten.
+
+The application should display proposal status and reviewer feedback to its submitter. Notification delivery can be added later and is not required for the core data model.
+
 ### `parent_child_relations`
 
 Parent-child edges are separate records, not fixed `father_id` / `mother_id` columns.
@@ -238,6 +270,7 @@ Audit at least membership/role changes, invitations, person-link decisions, visi
 ```text
 users ──< family_memberships >── families
 families ──< persons ──< person_access_grants >── users
+families ──< proposed_changes >── users
 families ──< family_invitations
 families ──< parent_child_relations >── persons
 families ──< unions ──< union_participants >── persons
@@ -255,6 +288,8 @@ person_links:
 - Include `family_id` in all family-scoped repository operations.
 - Validate same-family ownership for every intra-tree foreign-key relationship.
 - Apply the person's visibility policy in addition to family membership and role checks; family membership alone is not sufficient for restricted living-person records.
+- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin/editor approves them.
+- Revalidate all authorization, privacy, same-family constraints, and record versions when a proposal is approved.
 - Never expose a person-link target's private details merely because a link was requested.
 - Treat accepted links as identity assertions only, not as authorization grants.
 - Use database transactions for membership changes, administrator protection, invitation acceptance, person access-grant changes, and two-sided link approval.
@@ -265,9 +300,10 @@ person_links:
 1. Accounts, families, memberships, and invitations.
 2. Person records, date precision, and per-person visibility.
 3. Person access grants and authorization tests for all read paths.
-4. Parent-child relations and cycle validation.
-5. Unions and participants.
-6. Cross-tree person-link requests and two-sided approvals.
-7. Events, media, and audit logs.
+4. Member-submitted change proposals and reviewer workflow.
+5. Parent-child relations and cycle validation.
+6. Unions and participants.
+7. Cross-tree person-link requests and two-sided approvals.
+8. Events, media, and audit logs.
 
 Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, deletion policies, and integration tests for tenant isolation, living-person privacy, media access, and cross-tree authorization.
