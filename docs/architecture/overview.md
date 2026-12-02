@@ -4,7 +4,7 @@
 
 ## 1. Product boundaries
 
-Tarira is a multi-family genealogy platform. A family is an independent tree and a security boundary. A user account may participate in multiple trees through separate memberships.
+Tarira is a multi-family genealogy platform. A family is an independent tree and a security boundary. Public self-registration creates a user account and its first family tree together; the creator becomes that tree's initial administrator. Other people join an existing tree only by invitation. A user account may participate in multiple trees through separate memberships.
 
 The system distinguishes:
 
@@ -77,7 +77,7 @@ Every family-scoped query must be authorized against the authenticated user's ac
 - A family is a tenant and a data-isolation boundary.
 - Membership is explicit and scoped to a family.
 - Invitation tokens are random, single-use, expiring, and stored as hashes.
-- A family must always retain at least one active administrator.
+- Public registration atomically creates the account, its first family tree, and the creator's active admin membership.\n- A family must always retain at least one active administrator.
 - Cross-tree links require approval from administrators on both sides.
 - A cross-tree link exposes only the minimum information needed to review the request.
 - No access to the target tree is granted by accepting a person link.
