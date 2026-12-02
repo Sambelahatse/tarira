@@ -153,7 +153,7 @@ A review workflow for suggestions submitted by ordinary family members. It separ
 Suggested fields:
 - `id` (UUID, primary key)
 - `family_id` (FK → families)
-- `entity_type` (for example `person`, `parent_child_relation`, `union`, `family_event`)
+- `entity_type` (for example `person`, `parent_child_relation`, `union`, `family_event`, `media_asset`)
 - `entity_id` (nullable for a proposal to create a new record)
 - `operation` (`create`, `update`, `archive`; archival requests are supported only for `person` records)
 - `proposed_data` (JSON containing only validated, allow-listed fields for the entity type; for a person archival request, store a concise reason or request context rather than replacement person data)
@@ -294,6 +294,16 @@ Store metadata for uploaded files; store file bytes with a dedicated media provi
 - `uploaded_by`, `created_at`, `deleted_at`
 
 Use explicit association tables such as `person_media` and `family_event_media` with foreign keys. Validate that the associated record belongs to the same family as the asset. Do not accept arbitrary client-provided storage URLs as trusted media. Access to media attached to a person must be at least as restrictive as access to that person; use short-lived signed delivery URLs or an authenticated media proxy for private assets.
+
+Media management permissions:
+- Active family `admin` and `editor` memberships may directly upload, associate, update metadata for, and archive media assets in their own family, subject to family ownership, file validation, privacy, and audit rules.
+- An active `member` cannot publish or modify family media directly. A member may propose adding a media asset through `proposed_changes`; the proposal must be reviewed by an active family admin other than the submitter.
+- Member-uploaded files must remain in private staging storage and must not appear in family galleries, person profiles, event pages, search, or public delivery URLs until an admin approves the proposal. Approval promotes or associates the validated asset within a transaction; rejection or withdrawal schedules staged-file cleanup.
+- Editors may submit media proposals but cannot review proposals. Members and editors cannot approve their own proposals; only a different active family admin may approve, reject, or request changes.
+- A proposal must identify the intended family and target association without trusting client-supplied ownership fields. Validate MIME type, file size, file signature, malware scanning where available, and target-record access before publication.
+- Archiving a media asset is reversible and must not physically remove a shared provider object while it remains referenced elsewhere. Permanent deletion is not part of the initial media workflow.
+- Media delivery must enforce the visibility of every associated person or event. A media asset associated with multiple records must not expose protected content through a less restrictive association.
+- Upload, approval, rejection, association changes, archival, and restoration must be recorded in `audit_logs`.
 
 ### `audit_logs`
 
