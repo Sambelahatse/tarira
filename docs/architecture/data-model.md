@@ -92,7 +92,10 @@ Tree creation plans and Premium tiers:
 - The initial registration flow creates the account's first tree under the Free allowance. Creating additional trees requires a plan whose configured entitlement allows it.
 - Account-level plan, subscription, and entitlement modeling remains to be designed before billing implementation; no payment provider or billing workflow is assumed at this stage.
 - If a subscription expires or an account downgrades to a plan with a lower tree limit than its current number of created trees, start a configurable grace period. During the grace period, all existing trees remain accessible and no tree data is automatically deleted or archived.
-- Before the grace period ends, notify the account owner in the application and require them to choose how to bring their created-tree count within the new plan's limit. The duration of the grace period and the exact restrictions after it expires if the owner has not made a choice remain open product decisions.
+- Before the grace period ends, notify the account owner in the application and ask them to choose which trees to keep within the new plan's limit.
+- If the owner makes no choice before the grace period expires, apply a read-only restriction to the excess trees: they remain viewable, but users cannot modify their genealogical content or other data in those trees. Do not automatically archive or delete them; preserve their data.
+- While the account is over its plan limit, block creation of additional trees. This restriction does not affect trees the account joins through invitations.
+- The policy for determining which trees are excess when the owner has not selected them remains to be decided. The grace-period duration also remains to be defined.
 - Invitations to trees owned by other accounts do not count toward this account's created-tree limit and are not affected by a downgrade.
 
 ### `persons`
