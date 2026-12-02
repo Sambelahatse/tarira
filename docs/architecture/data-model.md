@@ -74,6 +74,14 @@ Suggested fields:
 
 Invitation tokens should be generated with a cryptographically secure random generator, shown only once, stored as hashes, and expire. Acceptance must verify the intended email/account and create or activate the membership transactionally.
 
+Account registration and initial family creation:
+- Public self-registration is enabled. A person may create a Tarira account directly from the website; the account creator is not joining an existing family at this stage.
+- The initial registration flow creates the `users` account, one new `families` tree, and an active `family_memberships` row with role `admin` for that user, as one atomic operation. If any part fails, roll back the entire operation so there is no orphan account or ownerless family.
+- The creator becomes the initial owner/administrator of that newly created family tree and can invite other people to join it.
+- After registration, additional people join that family only through a valid invitation. An invitation may assign one of the supported roles (`admin`, `editor`, `member`); the inviter must be authorized to grant that role, and the family must always retain at least one active admin.
+- A public account registration does not automatically grant access to any existing family. An account may later belong to multiple families through separate invitations/memberships.
+- Collect the initial family/tree name during registration. The family and initial admin membership must be created in the same transaction as the account.
+
 ### `persons`
 
 A local genealogical record belonging to exactly one tree.
