@@ -11,6 +11,7 @@
 - Parent-child relationships and unions are separate concepts.
 - Genealogical dates may be incomplete or estimated.
 - Family-scoped data must always be queried through an authorized family context.
+- Access to a living person's detailed record is controlled independently for each person.
 
 ## 2. Entities
 
@@ -88,11 +89,43 @@ Suggested fields:
 - `death_date_value`, `death_date_precision`, `death_date_end`
 - `death_place`
 - `is_living` (unknown should be representable)
-- `visibility` (restricted by default for living people)
+- `visibility` (`ADMINS_ONLY`, `SELECTED_MEMBERS`, `ALL_MEMBERS`; safest default is `ADMINS_ONLY`)
 - `created_by`, `updated_by` (FK → users)
 - `created_at`, `updated_at`, `archived_at`
 
 Date precision should support at least `exact`, `month`, `year`, `approximate`, `before`, `after`, and `range`. Do not fabricate day/month values for an uncertain date. The API should validate the combination of date value, precision, and optional end value.
+
+Privacy behavior:
+- The visibility setting is evaluated independently for each person; there is no automatic inheritance from parents, children, partners, events, or other related records.
+- For a living person, `ADMINS_ONLY` allows active family admins; `SELECTED_MEMBERS` allows active family admins plus explicitly granted active family members; `ALL_MEMBERS` allows all active family members.
+- A person's visibility setting does not grant access to the rest of the family tree, another family, or a cross-tree linked record.
+- Administrators may always view records in their own family. Only administrators should be able to change a person's visibility or manage that person's access grants in the initial version.
+- When a membership is suspended or becomes inactive, all access derived from that membership stops immediately, including person-specific grants.
+- Unknown living status must be handled conservatively as living for privacy defaults and access checks until reviewed.
+- The API must enforce access on detail, list, search, graph, export, and media endpoints. Filter inaccessible records before pagination and aggregation to avoid leaking their existence through counts or relationship results.
+- A private person's relationships and attached media must not reveal protected information. Do not return a hidden person's identifying details as a placeholder unless a future, explicit family setting defines that behavior.
+
+### `person_access_grants`
+
+Explicit access grants for the `SELECTED_MEMBERS` visibility mode.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `person_id` (FK → persons)
+- `user_id` (FK → users)
+- `granted_by` (FK → users; must be an active admin of the same family)
+- `created_at`, `revoked_at`
+- Optional `expires_at` for temporary access
+
+Constraints and validation:
+- Unique active grant per `(person_id, user_id)` (use a partial unique index or equivalent transaction rule).
+- Person and grant must belong to the same family; the grantee must have an active membership in that family.
+- Granting access never creates a family membership and never grants access to other persons.
+- Revocation, membership suspension, or membership departure immediately removes effective access. Keep revoked grant records for auditability.
+- A grant is effective only while the person's visibility is `SELECTED_MEMBERS`; retain or revoke old grants according to the administrator's explicit choice when changing visibility.
+
+A future version may add time-bounded grants and approval workflows, but the initial model can support expiry without requiring it in the first UI.
 
 A database constraint or service rule must ensure that referenced people and their family IDs belong to the same family for every intra-tree relationship.
 
@@ -173,7 +206,7 @@ Suggested fields:
 - `place`
 - `created_by`, `created_at`, `updated_at`
 
-Use `family_event_people` (`event_id`, `person_id`, optional `participant_role`) to associate multiple people with an event.
+Use `family_event_people` (`event_id`, `person_id`, optional `participant_role`) to associate multiple people with an event. Event responses must not expose information about people the requesting member cannot view.
 
 ### `media_assets` and associations
 
@@ -185,7 +218,7 @@ Store metadata for uploaded files; store file bytes with a dedicated media provi
 - `original_filename`, `mime_type`, `size_bytes`
 - `uploaded_by`, `created_at`, `deleted_at`
 
-Use explicit association tables such as `person_media` and `family_event_media` with foreign keys. Validate that the associated record belongs to the same family as the asset. Do not accept arbitrary client-provided storage URLs as trusted media.
+Use explicit association tables such as `person_media` and `family_event_media` with foreign keys. Validate that the associated record belongs to the same family as the asset. Do not accept arbitrary client-provided storage URLs as trusted media. Access to media attached to a person must be at least as restrictive as access to that person; use short-lived signed delivery URLs or an authenticated media proxy for private assets.
 
 ### `audit_logs`
 
@@ -198,13 +231,13 @@ Suggested fields:
 - `metadata` (minimal JSON; never store passwords, tokens, or unnecessary sensitive data)
 - `created_at`
 
-Audit at least membership/role changes, invitations, person-link decisions, sensitive profile edits, exports, and destructive operations.
+Audit at least membership/role changes, invitations, person-link decisions, visibility changes, access-grant creation/revocation, sensitive profile edits, exports, and destructive operations.
 
 ## 3. Simplified relationship map
 
 ```text
 users ──< family_memberships >── families
-families ──< persons
+families ──< persons ──< person_access_grants >── users
 families ──< family_invitations
 families ──< parent_child_relations >── persons
 families ──< unions ──< union_participants >── persons
@@ -221,18 +254,20 @@ person_links:
 - Resolve the active user's membership before reading or mutating family-scoped records.
 - Include `family_id` in all family-scoped repository operations.
 - Validate same-family ownership for every intra-tree foreign-key relationship.
+- Apply the person's visibility policy in addition to family membership and role checks; family membership alone is not sufficient for restricted living-person records.
 - Never expose a person-link target's private details merely because a link was requested.
 - Treat accepted links as identity assertions only, not as authorization grants.
-- Use database transactions for membership changes, administrator protection, invitation acceptance, and two-sided link approval.
+- Use database transactions for membership changes, administrator protection, invitation acceptance, person access-grant changes, and two-sided link approval.
 - Consider PostgreSQL row-level security as an additional defense-in-depth layer; it does not replace API authorization.
 
 ## 5. Migration and implementation order
 
 1. Accounts, families, memberships, and invitations.
-2. Person records and date precision.
-3. Parent-child relations and cycle validation.
-4. Unions and participants.
-5. Cross-tree person-link requests and two-sided approvals.
-6. Events, media, and audit logs.
+2. Person records, date precision, and per-person visibility.
+3. Person access grants and authorization tests for all read paths.
+4. Parent-child relations and cycle validation.
+5. Unions and participants.
+6. Cross-tree person-link requests and two-sided approvals.
+7. Events, media, and audit logs.
 
-Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, deletion policies, and integration tests for tenant isolation and cross-tree authorization.
+Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, deletion policies, and integration tests for tenant isolation, living-person privacy, media access, and cross-tree authorization.
