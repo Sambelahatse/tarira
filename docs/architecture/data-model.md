@@ -11,7 +11,7 @@
 - Parent-child relationships and unions are separate concepts.
 - Genealogical dates may be incomplete or estimated.
 - Family-scoped data must always be queried through an authorized family context.
-- Access to a living person's detailed record is controlled independently for each person.
+- Access to every person's detailed record, living or deceased, is controlled independently for each person.
 
 ## 2. Entities
 
@@ -97,11 +97,12 @@ Date precision should support at least `exact`, `month`, `year`, `approximate`, 
 
 Privacy behavior:
 - The visibility setting is evaluated independently for each person; there is no automatic inheritance from parents, children, partners, events, or other related records.
-- For a living person, `ADMINS_ONLY` allows active family admins; `SELECTED_MEMBERS` allows active family admins plus explicitly granted active family members; `ALL_MEMBERS` allows all active family members.
+- The same per-person visibility policy applies to living and deceased people: `ADMINS_ONLY` allows active family admins; `SELECTED_MEMBERS` allows active family admins plus explicitly granted active family members; `ALL_MEMBERS` allows all active family members.
+- There is no automatic visibility expansion when a person is marked deceased. The existing `visibility` value remains in force, and the default for every new person is `ADMINS_ONLY` regardless of living status.
 - A person's visibility setting does not grant access to the rest of the family tree, another family, or a cross-tree linked record.
 - Administrators may always view records in their own family. Only administrators should be able to change a person's visibility or manage that person's access grants in the initial version.
 - When a membership is suspended or becomes inactive, all access derived from that membership stops immediately, including person-specific grants.
-- Unknown living status must be handled conservatively as living for privacy defaults and access checks until reviewed.
+- Unknown living status must be handled conservatively as living for privacy defaults and access checks until reviewed. A person's living/deceased status does not otherwise change the visibility rules.
 - The API must enforce access on detail, list, search, graph, export, and media endpoints. Filter inaccessible records before pagination and aggregation to avoid leaking their existence through counts or relationship results.
 - A private person's relationships and attached media must not reveal protected information. Do not return a hidden person's identifying details as a placeholder unless a future, explicit family setting defines that behavior.
 
