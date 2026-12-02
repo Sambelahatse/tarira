@@ -305,6 +305,28 @@ Media management permissions:
 - Media delivery must enforce the visibility of every associated person or event. A media asset associated with multiple records must not expose protected content through a less restrictive association.
 - Upload, approval, rejection, association changes, archival, and restoration must be recorded in `audit_logs`.
 
+### `notifications`
+
+In-app notifications only in the initial version. Email and SMS delivery are explicitly out of scope for now.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `recipient_user_id` (FK → users)
+- `type` (controlled notification type, such as invitation, proposal status, comment, event update, or moderation action)
+- `title`, `body` (short localized display text or localization keys with structured parameters)
+- `target_type`, `target_id` (nullable reference to the relevant in-family resource)
+- `created_at`, `read_at` (nullable), `archived_at` (nullable)
+
+Notification rules:
+- Notifications are delivered and displayed only inside Tarira; do not send email or SMS in the initial version.
+- Create notifications only for users who are authorized to know about the underlying action. Notification content and target links must not reveal protected person, event, or media information.
+- Re-check family membership and target visibility when a notification is opened. A notification must not grant access to a record.
+- When membership is suspended or ends, stop delivering new family notifications to that user and prevent access to protected notification details from that family.
+- Support marking a notification as read and archiving it. Keep notification delivery idempotent to avoid duplicates when an action is retried.
+- Store notification type and structured parameters where possible so the interface can render French or Malagasy text using the user's preferred locale.
+- Notification creation and read-state changes should be auditable where security-relevant. Notifications are not a substitute for the authoritative proposal or audit history.
+
 ### `comments`
 
 Comments attached to an existing person, family event, or media asset. The initial version does not include independent discussion topics or forum threads.
@@ -351,7 +373,7 @@ families ──< family_invitations
 families ──< parent_child_relations >── persons
 families ──< unions ──< union_participants >── persons
 families ──< family_events ──< family_event_people >── persons
-families ──< media_assets ──< person_media >── persons\nfamilies ──< comments (on persons, events, or media)
+families ──< media_assets ──< person_media >── persons\nfamilies ──< comments (on persons, events, or media)\nusers ──< notifications >── families
 
 person_links:
   (source family, source person) ── approved cross-tree match ──
@@ -380,6 +402,6 @@ person_links:
 5. Parent-child relations and cycle validation.
 6. Unions and participants.
 7. Cross-tree person-link requests and two-sided approvals.
-8. Events, media, comments, and audit logs.
+8. Events, media, comments, in-app notifications, and audit logs.
 
 Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, reversible archival policies, and integration tests for tenant isolation, living-person privacy, media access, cross-tree authorization, person and event archival/restoration.
