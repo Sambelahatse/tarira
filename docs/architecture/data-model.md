@@ -149,7 +149,7 @@ Suggested fields:
 
 Workflow and rules:
 1. An active member may submit a create or update proposal for supported family data. Submission never changes the official record.
-2. An active `editor` or `admin` of that same family may review it. The submitter cannot approve their own proposal, even if they also have an elevated role; a different eligible reviewer must act.
+2. Only an active `admin` of that same family may review it. Editors and ordinary members cannot approve, reject, or request changes. The submitter cannot approve their own proposal, even if they are an admin; a different active admin must act.
 3. Reviewers may approve, reject, or request changes. A request for changes sets `needs_changes`; the submitter may revise and resubmit it, returning it to `pending`.
 4. Approval applies the proposal to the official record in a transaction, revalidating permissions, family ownership, privacy, and business constraints at approval time.
 5. For updates, compare `base_version` / `base_updated_at` with the current record. If the official record changed meanwhile, do not silently overwrite it: mark it for renewed review or conflict resolution.
@@ -288,7 +288,7 @@ person_links:
 - Include `family_id` in all family-scoped repository operations.
 - Validate same-family ownership for every intra-tree foreign-key relationship.
 - Apply the person's visibility policy in addition to family membership and role checks; family membership alone is not sufficient for restricted living-person records.
-- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin/editor approves them.
+- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin approves them. Editors may contribute to family data through the authorized workflow but do not review proposals.
 - Revalidate all authorization, privacy, same-family constraints, and record versions when a proposal is approved.
 - Never expose a person-link target's private details merely because a link was requested.
 - Treat accepted links as identity assertions only, not as authorization grants.
