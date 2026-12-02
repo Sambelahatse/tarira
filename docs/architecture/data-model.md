@@ -138,8 +138,8 @@ Suggested fields:
 - `family_id` (FK → families)
 - `entity_type` (for example `person`, `parent_child_relation`, `union`, `family_event`)
 - `entity_id` (nullable for a proposal to create a new record)
-- `operation` (`create`, `update`; deletion requests are out of scope for the initial version)
-- `proposed_data` (JSON containing only validated, allow-listed fields for the entity type)
+- `operation` (`create`, `update`, `delete`; deletion requests are initially supported only for `person` records)
+- `proposed_data` (JSON containing only validated, allow-listed fields for the entity type; for a person deletion request, store a concise reason or request context rather than replacement person data)
 - `base_version` or `base_updated_at` (the official record version observed when the proposal was submitted; null for create)
 - `status` (`pending`, `needs_changes`, `approved`, `rejected`, `withdrawn`)
 - `submitted_by` (FK → users)
@@ -148,16 +148,16 @@ Suggested fields:
 - `created_at`, `updated_at`, `reviewed_at`, `applied_at`
 
 Workflow and rules:
-1. An active member may submit a create or update proposal for supported family data. Submission never changes the official record.
+1. An active family member may submit a create or update proposal for supported family data. Submission never changes the official record. For person deletion, only an active `editor` may submit a deletion request; an `admin` may perform the authorized deletion directly.
 2. Only an active `admin` of that same family may review it. Editors and ordinary members cannot approve, reject, or request changes. The submitter cannot approve their own proposal, even if they are an admin; a different active admin must act.
 3. Reviewers may approve, reject, or request changes. A request for changes sets `needs_changes`; the submitter may revise and resubmit it, returning it to `pending`.
 4. Approval applies the proposal to the official record in a transaction, revalidating permissions, family ownership, privacy, and business constraints at approval time.
 5. For updates, compare `base_version` / `base_updated_at` with the current record. If the official record changed meanwhile, do not silently overwrite it: mark it for renewed review or conflict resolution.
 6. A proposal must not bypass person visibility. A member may only propose changes to a person they are authorized to access. Review queues must not disclose protected record details to unauthorized reviewers.
-7. The initial member workflow cannot change visibility settings, grant person access, manage memberships or roles, alter cross-tree approvals, or perform destructive deletion. Those remain administrator-controlled operations.
+7. Members cannot request or perform person deletion. Editors may request deletion of a person they are authorized to access, but cannot delete the person directly. Only an active admin of the same family may approve an editor's person-deletion request or initiate an authorized person deletion directly. The editor who submitted a deletion request cannot approve it, even if their role later changes; in all cases, approval requires a different active admin. Deletion requests must not reveal protected person details to unauthorized reviewers. The exact approved deletion effect (for example, reversible archival versus permanent erasure) must be specified separately before implementation. Visibility settings, access grants, memberships/roles, and cross-tree approvals remain administrator-controlled.
 8. Validate proposed JSON against a strict schema per entity type; reject unknown fields and client-supplied family IDs, ownership fields, audit fields, or privileged flags.
 9. Keep the submitted payload and review outcome for traceability. Record approval/rejection and application in `audit_logs`; do not store secrets or unnecessary sensitive data in review notes.
-10. A member may withdraw their own pending proposal. Approved, rejected, or withdrawn proposals remain historical records and cannot be silently rewritten.
+10. A submitter may withdraw their own pending proposal or deletion request. Approved, rejected, or withdrawn proposals remain historical records and cannot be silently rewritten.
 
 The application should display proposal status and reviewer feedback to its submitter. Notification delivery can be added later and is not required for the core data model.
 
@@ -169,7 +169,7 @@ Active family `admin` and `editor` memberships may directly create, update, and 
 
 Every direct mutation must still enforce same-family ownership, person-level visibility and authorization, duplicate prevention, ancestry-cycle detection, and all relevant business constraints. Record these changes in `audit_logs`, including actor, action, affected relationship, and timestamp.
 
-An active `member` cannot directly mutate official relationships. They may submit a proposal for an allowed create or update operation; an active family admin must review it. Editors may also submit proposals, but their direct relationship-management permission does not grant them proposal-review permission. Deletion proposals remain out of scope initially.
+An active `member` cannot directly mutate official relationships. They may submit a proposal for an allowed create or update operation; an active family admin must review it. Editors may also submit proposals, but their direct relationship-management permission does not grant them proposal-review permission. For person deletion, an active editor may submit a deletion request, but only a different active family admin may approve it. Members cannot submit person-deletion requests. No role other than an active admin may directly delete a person.
 
 ### `parent_child_relations`
 
@@ -298,7 +298,7 @@ person_links:
 - Include `family_id` in all family-scoped repository operations.
 - Validate same-family ownership for every intra-tree foreign-key relationship.
 - Apply the person's visibility policy in addition to family membership and role checks; family membership alone is not sufficient for restricted living-person records.
-- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin approves them. Active editors may directly manage official parent-child relationships and unions in their own family, subject to all authorization and integrity checks; they cannot review proposals.
+- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin approves them. Active editors may directly manage official parent-child relationships and unions in their own family, subject to all authorization and integrity checks; they cannot review proposals. Person-deletion requests may be submitted by editors only and require approval by a different active family admin.
 - Revalidate all authorization, privacy, same-family constraints, and record versions when a proposal is approved.
 - Never expose a person-link target's private details merely because a link was requested.
 - Treat accepted links as identity assertions only, not as authorization grants.
