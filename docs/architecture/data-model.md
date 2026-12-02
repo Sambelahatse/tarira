@@ -105,6 +105,32 @@ Privacy behavior:
 - The API must enforce access on detail, list, search, graph, export, and media endpoints. Filter inaccessible records before pagination and aggregation to avoid leaking their existence through counts or relationship results.
 - A private person's relationships and attached media must not reveal protected information. Do not return a hidden person's identifying details as a placeholder unless a future, explicit family setting defines that behavior.
 
+
+
+### Person archival and permanent deletion
+
+Person removal follows a two-level policy:
+
+- **Default action — archive:** an active family admin archives a person. Archival is reversible; the record remains stored and can be restored by an active family admin.
+- **Exceptional action — permanent deletion:** only an active family admin may permanently delete a person. The action requires a separate, explicit confirmation step and must clearly warn that it cannot be undone. Editors may request deletion, but cannot archive or permanently delete a person directly.
+
+Archival behavior:
+- Set `persons.archived_at`; do not physically delete the row.
+- Archived people are excluded from the normal family tree, search, suggestions, and ordinary lists. Authorized admins can find archived records in a dedicated archive view.
+- Only active family admins can restore an archived person. Restoration clears `archived_at` and is audited.
+- Preserve relationships, event associations, media associations, grants, and historical proposals while archived. They remain inaccessible through ordinary views and must not leak the archived person's details.
+- Archiving or restoring a person must be recorded in `audit_logs`.
+
+Permanent deletion behavior:
+- Permanent deletion is available only for an archived person and only to an active admin of that same family. Require a fresh authorization check and a distinct confirmation step immediately before execution; do not treat merely opening a confirmation dialog as approval.
+- Execute the deletion as a controlled transaction. Remove or close dependent person-specific records consistently: parent-child edges, union participation rows, event-person associations, access grants, and person media associations. Resolve pending proposals and cross-tree person links so none remain actionable or point to a deleted record.
+- Do not delete a shared media asset if it is still referenced elsewhere. Remove an unshared stored object only through the trusted media-provider workflow; do not rely on client-supplied URLs.
+- Preserve the audit event for the deletion, but avoid retaining the deleted person's name, biography, dates, or other unnecessary identifying details in audit metadata. Keep only the minimum operational facts needed to establish who performed the action, when, in which family, and which record identifier was affected.
+- Permanent deletion is irreversible. Any retained historical proposal or audit entry must not recreate or disclose the erased personal details.
+- Enforce family ownership, permissions, and dependency checks server-side; the UI confirmation is not a security boundary.
+
+The exact retention and legal-erasure policy for backups, external media-provider copies, and logs must be documented before production. Database deletion alone does not guarantee immediate erasure from backups.
+
 ### `person_access_grants`
 
 Explicit access grants for the `SELECTED_MEMBERS` visibility mode.
@@ -316,4 +342,4 @@ person_links:
 7. Cross-tree person-link requests and two-sided approvals.
 8. Events, media, and audit logs.
 
-Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, deletion policies, and integration tests for tenant isolation, living-person privacy, media access, and cross-tree authorization.
+Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, archival/permanent-deletion policies, and integration tests for tenant isolation, living-person privacy, media access, cross-tree authorization, archival restoration, and permanent deletion.
