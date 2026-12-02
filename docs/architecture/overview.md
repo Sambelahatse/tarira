@@ -4,7 +4,7 @@
 
 ## 1. Product boundaries
 
-Tarira is a multi-family genealogy platform. A family is an independent tree and a security boundary. Public self-registration creates a user account and its first family tree together; the creator becomes that tree's initial administrator. The Free plan allows one tree created by the account; the Premium plan allows the account to create multiple trees. This creation limit does not restrict invitations: an account on either plan may participate in multiple trees owned by other people through separate memberships. Other people join an existing tree only by invitation.
+Tarira is a multi-family genealogy platform. A family is an independent tree and a security boundary. Public self-registration creates a user account and its first family tree together; the creator becomes that tree's initial administrator. The Free plan allows one tree created by the account. Premium will offer several formulas with different configurable tree-creation limits; the number of formulas and their exact limits remain to be defined. This creation limit does not restrict invitations: an account on any plan may participate in multiple trees owned by other people through separate memberships. Other people join an existing tree only by invitation.
 
 The system distinguishes:
 
