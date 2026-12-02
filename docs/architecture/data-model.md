@@ -108,29 +108,19 @@ Privacy behavior:
 
 
 
-### Person archival and permanent deletion
+### Person archival
 
-Person removal follows a two-level policy:
+Person removal in the initial version is **archival only**. There is no permanent-deletion workflow.
 
-- **Default action — archive:** an active family admin archives a person. Archival is reversible; the record remains stored and can be restored by an active family admin.
-- **Exceptional action — permanent deletion:** only an active family admin may permanently delete a person. The action requires a separate, explicit confirmation step and must clearly warn that it cannot be undone. Editors may request deletion, but cannot archive or permanently delete a person directly.
-
-Archival behavior:
-- Set `persons.archived_at`; do not physically delete the row.
+- An active family admin may archive a person directly.
+- An active editor may submit an archival request through `proposed_changes`; a different active admin must review and approve it.
+- Members cannot submit archival requests.
+- Archival sets `persons.archived_at`; it does not physically delete the row.
 - Archived people are excluded from the normal family tree, search, suggestions, and ordinary lists. Authorized admins can find archived records in a dedicated archive view.
-- Only active family admins can restore an archived person. Restoration clears `archived_at` and is audited.
+- Only an active family admin can restore an archived person. Restoration clears `archived_at` and is audited.
 - Preserve relationships, event associations, media associations, grants, and historical proposals while archived. They remain inaccessible through ordinary views and must not leak the archived person's details.
-- Archiving or restoring a person must be recorded in `audit_logs`.
-
-Permanent deletion behavior:
-- Permanent deletion is available only for an archived person and only to an active admin of that same family. Require a fresh authorization check and a distinct confirmation step immediately before execution; do not treat merely opening a confirmation dialog as approval.
-- Execute the deletion as a controlled transaction. Remove or close dependent person-specific records consistently: parent-child edges, union participation rows, event-person associations, access grants, and person media associations. Resolve pending proposals and cross-tree person links so none remain actionable or point to a deleted record.
-- Do not delete a shared media asset if it is still referenced elsewhere. Remove an unshared stored object only through the trusted media-provider workflow; do not rely on client-supplied URLs.
-- Preserve the audit event for the deletion, but avoid retaining the deleted person's name, biography, dates, or other unnecessary identifying details in audit metadata. Keep only the minimum operational facts needed to establish who performed the action, when, in which family, and which record identifier was affected.
-- Permanent deletion is irreversible. Any retained historical proposal or audit entry must not recreate or disclose the erased personal details.
-- Enforce family ownership, permissions, and dependency checks server-side; the UI confirmation is not a security boundary.
-
-The exact retention and legal-erasure policy for backups, external media-provider copies, and logs must be documented before production. Database deletion alone does not guarantee immediate erasure from backups.
+- Archiving and restoring a person must be recorded in `audit_logs`.
+- No user role can permanently delete a person in the initial version. Any future permanent-erasure feature requires a separate product, retention, and legal-policy decision.
 
 ### `person_access_grants`
 
@@ -165,8 +155,8 @@ Suggested fields:
 - `family_id` (FK → families)
 - `entity_type` (for example `person`, `parent_child_relation`, `union`, `family_event`)
 - `entity_id` (nullable for a proposal to create a new record)
-- `operation` (`create`, `update`, `delete`; deletion requests are initially supported only for `person` records)
-- `proposed_data` (JSON containing only validated, allow-listed fields for the entity type; for a person deletion request, store a concise reason or request context rather than replacement person data)
+- `operation` (`create`, `update`, `archive`; archival requests are supported only for `person` records)
+- `proposed_data` (JSON containing only validated, allow-listed fields for the entity type; for a person archival request, store a concise reason or request context rather than replacement person data)
 - `base_version` or `base_updated_at` (the official record version observed when the proposal was submitted; null for create)
 - `status` (`pending`, `needs_changes`, `approved`, `rejected`, `withdrawn`)
 - `submitted_by` (FK → users)
@@ -175,16 +165,16 @@ Suggested fields:
 - `created_at`, `updated_at`, `reviewed_at`, `applied_at`
 
 Workflow and rules:
-1. An active family member may submit a create or update proposal for supported family data. Submission never changes the official record. For person removal, only an active `editor` may submit a request to archive a person; an `admin` may archive a person directly or permanently delete an already archived person.
+1. An active family member may submit a create or update proposal for supported family data. Submission never changes the official record. For person removal, only an active `editor` may submit an `archive` request; an `admin` may archive a person directly.
 2. Only an active `admin` of that same family may review it. Editors and ordinary members cannot approve, reject, or request changes. The submitter cannot approve their own proposal, even if they are an admin; a different active admin must act.
 3. Reviewers may approve, reject, or request changes. A request for changes sets `needs_changes`; the submitter may revise and resubmit it, returning it to `pending`.
 4. Approval applies the proposal to the official record in a transaction, revalidating permissions, family ownership, privacy, and business constraints at approval time.
 5. For updates, compare `base_version` / `base_updated_at` with the current record. If the official record changed meanwhile, do not silently overwrite it: mark it for renewed review or conflict resolution.
 6. A proposal must not bypass person visibility. A member may only propose changes to a person they are authorized to access. Review queues must not disclose protected record details to unauthorized reviewers.
-7. Members cannot request or perform person deletion. Editors may request archival of a person they are authorized to access, but cannot archive or permanently delete the person directly. Only an active admin of the same family may approve an editor's archival request. The editor who submitted the request cannot approve it, even if their role later changes. Permanent deletion is a separate, admin-only action available only for archived people and requires an additional explicit confirmation. Requests must not reveal protected person details to unauthorized reviewers. Visibility settings, access grants, memberships/roles, and cross-tree approvals remain administrator-controlled.
+7. Members cannot request or perform person archival. Editors may request archival of a person they are authorized to access, but cannot archive the person directly. Only an active admin of the same family may approve an editor's archival request. The editor who submitted the request cannot approve it, even if their role later changes. Requests must not reveal protected person details to unauthorized reviewers. Visibility settings, access grants, memberships/roles, and cross-tree approvals remain administrator-controlled.
 8. Validate proposed JSON against a strict schema per entity type; reject unknown fields and client-supplied family IDs, ownership fields, audit fields, or privileged flags.
 9. Keep the submitted payload and review outcome for traceability. Record approval/rejection and application in `audit_logs`; do not store secrets or unnecessary sensitive data in review notes.
-10. A submitter may withdraw their own pending proposal or deletion request. Approved, rejected, or withdrawn proposals remain historical records and cannot be silently rewritten.
+10. A submitter may withdraw their own pending proposal or archival request. Approved, rejected, or withdrawn proposals remain historical records and cannot be silently rewritten.
 
 The application should display proposal status and reviewer feedback to its submitter. Notification delivery can be added later and is not required for the core data model.
 
@@ -194,7 +184,7 @@ Active family `admin` and `editor` memberships may directly create and update of
 
 An active `member` cannot directly change an official person record. A member may submit a create or update proposal through `proposed_changes`; an active family admin other than the submitter must review it. Editors may also submit proposals, but their direct editing permissions do not grant proposal-review permissions. A submitter cannot approve their own proposal, even if their role later changes.
 
-Person archival and permanent deletion follow the separate rules in the Person archival and permanent deletion section.
+Person archival follows the rules in the Person archival section; permanent deletion is not available in the initial version.
 
 ### Direct relationship management by editors and admins
 
@@ -204,7 +194,7 @@ Active family `admin` and `editor` memberships may directly create, update, and 
 
 Every direct mutation must still enforce same-family ownership, person-level visibility and authorization, duplicate prevention, ancestry-cycle detection, and all relevant business constraints. Record these changes in `audit_logs`, including actor, action, affected relationship, and timestamp.
 
-An active `member` cannot directly mutate official relationships. They may submit a proposal for an allowed create or update operation; an active family admin must review it. Editors may also submit proposals, but their direct relationship-management permission does not grant them proposal-review permission. For person removal, an active editor may request archival, but only a different active family admin may approve it. Members cannot submit archival requests. An active admin may archive directly. Permanent deletion is restricted to active admins, applies only to archived people, and requires a separate explicit confirmation.
+An active `member` cannot directly mutate official relationships. They may submit a proposal for an allowed create or update operation; an active family admin must review it. Editors may also submit proposals, but their direct relationship-management permission does not grant them proposal-review permission. For person removal, an active editor may request archival, but only a different active family admin may approve it. Members cannot submit archival requests. An active admin may archive directly. Archival is reversible; permanent deletion is not available in the initial version.
 
 ### `parent_child_relations`
 
@@ -285,6 +275,14 @@ Suggested fields:
 
 Use `family_event_people` (`event_id`, `person_id`, optional `participant_role`) to associate multiple people with an event. Event responses must not expose information about people the requesting member cannot view.
 
+Event management permissions:
+- Active family `admin` and `editor` memberships may directly create, update, and archive official family events in their own family.
+- An active `member` may submit event creation or update proposals through `proposed_changes`; proposals never modify official event data until approved.
+- Only an active family `admin` other than the submitter may approve, reject, or request changes to an event proposal. Editors may submit proposals but cannot review them.
+- Event archival is reversible and follows the same admin/editor direct-management and member-proposal permissions. An editor's archival request requires approval by a different active admin.
+- Event creation, updates, archival, and restoration must be audited.
+- Every event read or mutation must enforce family membership and person-level privacy for all associated people. Filter inaccessible person associations and their identifying details before returning event data; do not leak protected details through titles, descriptions, participant lists, search, counts, or media.
+
 ### `media_assets` and associations
 
 Store metadata for uploaded files; store file bytes with a dedicated media provider.
@@ -351,4 +349,4 @@ person_links:
 7. Cross-tree person-link requests and two-sided approvals.
 8. Events, media, and audit logs.
 
-Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, archival/permanent-deletion policies, and integration tests for tenant isolation, living-person privacy, media access, cross-tree authorization, archival restoration, and permanent deletion.
+Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, reversible archival policies, and integration tests for tenant isolation, living-person privacy, media access, cross-tree authorization, person and event archival/restoration.
