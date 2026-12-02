@@ -82,13 +82,15 @@ Account registration and initial family creation:
 - A public account registration does not automatically grant access to any existing family. An account may later belong to multiple families through separate invitations/memberships.
 - Collect the initial family/tree name during registration. The family and initial admin membership must be created in the same transaction as the account.
 
-Tree creation plans:
-- The initial product uses a freemium rule: the Free plan permits an account to create one family tree; the Premium plan permits the account to create multiple family trees.
+Tree creation plans and Premium tiers:
+- The initial product uses a freemium model: the Free plan permits an account to create one family tree.
+- Premium will offer multiple subscription formulas with different tree-creation limits. The number of Premium formulas, their names, prices, and exact tree limits are intentionally undecided and must be defined before billing is implemented.
+- Model plan limits as configurable entitlements (for example, a maximum number of trees an account may create) rather than hard-coding a single Premium allowance. The eventual plan catalog should support several Premium tiers.
 - The limit applies to trees created/owned by the account, not to the number of family trees the account may join through invitations. A Free account may therefore be an active member of multiple other people's trees.
 - Every tree created by an account is independent and receives its own family-scoped membership, role, data, and privacy boundary. The creator becomes an active admin of each tree they create.
-- Enforce the plan limit in the API when creating a tree, using a transactional check or equivalent concurrency-safe entitlement rule. Do not rely on a disabled UI button as enforcement.
-- The initial registration flow creates the account's first tree under the Free allowance. Additional tree creation requires an active Premium entitlement.
-- Plan and entitlement modeling (for example, plans, subscriptions, or account entitlement fields) remains to be designed before billing implementation; no payment provider or billing workflow is assumed at this stage.
+- Enforce the account's current plan entitlement in the API when creating a tree, using a transactional check or equivalent concurrency-safe rule. Do not rely on a disabled UI button as enforcement.
+- The initial registration flow creates the account's first tree under the Free allowance. Creating additional trees requires a plan whose configured entitlement allows it.
+- Account-level plan, subscription, and entitlement modeling remains to be designed before billing implementation; no payment provider or billing workflow is assumed at this stage.
 
 ### `persons`
 
