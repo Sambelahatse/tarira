@@ -95,8 +95,8 @@ Tree creation plans and Premium tiers:
 - Before the grace period ends, notify the account owner in the application and ask them to choose which trees to keep within the new plan's limit.
 - If the owner makes no choice before the grace period expires, apply a read-only restriction to the excess trees: they remain viewable, but users cannot modify their genealogical content or other data in those trees. Do not automatically archive or delete them; preserve their data.
 - While the account is over its plan limit, block creation of additional trees. This restriction does not affect trees the account joins through invitations.
-- If the owner makes no selection before the grace period expires, do not automatically choose a subset of trees to remain writable: apply read-only mode to **all trees created by that account** until the owner explicitly selects which trees to keep within the current plan limit. Once the owner confirms the selection, only the selected trees remain writable; the others stay read-only. This avoids silently prioritizing trees based on creation date or another arbitrary rule.
-- The grace-period duration remains to be defined.
+- The grace period lasts **7 calendar days** from the effective downgrade or subscription-expiration event that puts the account over its tree limit. During those 7 days, all trees remain accessible and writable.
+- If the owner makes no selection before the 7-day grace period expires, do not automatically choose a subset of trees to remain writable: apply read-only mode to **all trees created by that account** until the owner explicitly selects which trees to keep within the current plan limit. Once the owner confirms the selection, only the selected trees remain writable; the others stay read-only. This avoids silently prioritizing trees based on creation date or another arbitrary rule.
 - Invitations to trees owned by other accounts do not count toward this account's created-tree limit and are not affected by a downgrade.
 
 ### `persons`
