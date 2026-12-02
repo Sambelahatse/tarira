@@ -161,6 +161,16 @@ Workflow and rules:
 
 The application should display proposal status and reviewer feedback to its submitter. Notification delivery can be added later and is not required for the core data model.
 
+### Direct relationship management by editors and admins
+
+Active family `admin` and `editor` memberships may directly create, update, and remove official genealogical relationships within their own family, without proposal review. This applies to:
+- `parent_child_relations` (parent-child edges)
+- `unions` and `union_participants` (unions and their participants)
+
+Every direct mutation must still enforce same-family ownership, person-level visibility and authorization, duplicate prevention, ancestry-cycle detection, and all relevant business constraints. Record these changes in `audit_logs`, including actor, action, affected relationship, and timestamp.
+
+An active `member` cannot directly mutate official relationships. They may submit a proposal for an allowed create or update operation; an active family admin must review it. Editors may also submit proposals, but their direct relationship-management permission does not grant them proposal-review permission. Deletion proposals remain out of scope initially.
+
 ### `parent_child_relations`
 
 Parent-child edges are separate records, not fixed `father_id` / `mother_id` columns.
@@ -288,7 +298,7 @@ person_links:
 - Include `family_id` in all family-scoped repository operations.
 - Validate same-family ownership for every intra-tree foreign-key relationship.
 - Apply the person's visibility policy in addition to family membership and role checks; family membership alone is not sufficient for restricted living-person records.
-- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin approves them. Editors may contribute to family data through the authorized workflow but do not review proposals.
+- Treat member-submitted changes as untrusted proposals; never mutate official records until a different active admin approves them. Active editors may directly manage official parent-child relationships and unions in their own family, subject to all authorization and integrity checks; they cannot review proposals.
 - Revalidate all authorization, privacy, same-family constraints, and record versions when a proposal is approved.
 - Never expose a person-link target's private details merely because a link was requested.
 - Treat accepted links as identity assertions only, not as authorization grants.
