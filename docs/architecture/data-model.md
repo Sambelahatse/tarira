@@ -305,6 +305,29 @@ Media management permissions:
 - Media delivery must enforce the visibility of every associated person or event. A media asset associated with multiple records must not expose protected content through a less restrictive association.
 - Upload, approval, rejection, association changes, archival, and restoration must be recorded in `audit_logs`.
 
+### `comments`
+
+Comments attached to an existing person, family event, or media asset. The initial version does not include independent discussion topics or forum threads.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `family_id` (FK → families)
+- `target_type` (`person`, `family_event`, `media_asset`)
+- `target_id` (identifier of the target record)
+- `author_user_id` (FK → users)
+- `body` (comment text)
+- `status` (`visible`, `hidden`; visible by default)
+- `created_at`, `updated_at`, `hidden_at`, `hidden_by` (nullable)
+
+Comment permissions and moderation:
+- Any active member of a family may comment on a person, event, or media asset only if they are authorized to view that target.
+- A comment inherits the privacy restrictions of its target. It must not appear in unauthorized lists, search results, notifications, exports, or previews, and must not disclose protected person or event details.
+- Only active family admins may hide or restore comments in the initial version. Moderation actions must be audited and may include a moderation note.
+- Hidden comments are excluded from ordinary views; retain them for moderation history rather than physically deleting them in the initial version.
+- Validate family ownership and target visibility on both comment creation and every read. Do not trust client-supplied `family_id`, author, target ownership, or moderation fields.
+- Enforce reasonable text length limits and sanitize rendered content to prevent script or markup injection. Comments are plain text in the initial version; no attachments, reactions, replies, or independent discussion threads are included.
+- Comment creation and moderation must be rate-limited and recorded in `audit_logs`.
+
 ### `audit_logs`
 
 Append-only records for security-relevant actions.
@@ -316,7 +339,7 @@ Suggested fields:
 - `metadata` (minimal JSON; never store passwords, tokens, or unnecessary sensitive data)
 - `created_at`
 
-Audit at least membership/role changes, invitations, person-link decisions, visibility changes, access-grant creation/revocation, sensitive profile edits, exports, and destructive operations.
+Audit at least membership/role changes, invitations, person-link decisions, visibility changes, access-grant creation/revocation, sensitive profile edits, exports, comment creation and moderation, media lifecycle actions, and archival/restoration.
 
 ## 3. Simplified relationship map
 
@@ -328,7 +351,7 @@ families ──< family_invitations
 families ──< parent_child_relations >── persons
 families ──< unions ──< union_participants >── persons
 families ──< family_events ──< family_event_people >── persons
-families ──< media_assets ──< person_media >── persons
+families ──< media_assets ──< person_media >── persons\nfamilies ──< comments (on persons, events, or media)
 
 person_links:
   (source family, source person) ── approved cross-tree match ──
@@ -357,6 +380,6 @@ person_links:
 5. Parent-child relations and cycle validation.
 6. Unions and participants.
 7. Cross-tree person-link requests and two-sided approvals.
-8. Events, media, and audit logs.
+8. Events, media, comments, and audit logs.
 
 Before production, add indexes for family-scoped lookups, foreign keys, unique constraints, reversible archival policies, and integration tests for tenant isolation, living-person privacy, media access, cross-tree authorization, person and event archival/restoration.
