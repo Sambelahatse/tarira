@@ -28,7 +28,7 @@ Suggested fields:
 - `email_verified_at`
 - `created_at`, `updated_at`, `deleted_at`
 
-Authentication credentials must never be stored in plaintext. The initial release uses email/password authentication. Email verification is optional: an unverified user may access and use their account and family tree; verification is encouraged as a security and account-recovery aid, not a prerequisite for ordinary access. Provide a secure password-reset flow using an appropriate proof of control over the account's email address. Google sign-in is deferred to a later release; keep the account identity model extensible so a Google identity can later be linked to an existing user without duplicating the account or its family memberships.
+Authentication credentials must never be stored in plaintext. The initial release uses email/password authentication. Email verification is optional: an unverified user may access and use their account and family tree; verification is encouraged as a security and account-recovery aid, not a prerequisite for ordinary access. Password recovery uses a time-limited, single-use reset link sent to the account email address. Opening the link redirects the user to a Tarira page where they enter and confirm a new password; after successful reset, the token is invalidated. Store only a secure hash of reset tokens, enforce expiry and one-time use, and avoid revealing whether an email address is registered. Google sign-in is deferred to a later release; keep the account identity model extensible so a Google identity can later be linked to an existing user without duplicating the account or its family memberships.
 
 ### `families`
 
