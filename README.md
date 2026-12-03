@@ -6,28 +6,61 @@
 
 - One family corresponds to one independent genealogical tree.
 - A user can belong to multiple families.
-- Access is invitation-based by default.
+- Access to an existing tree is invitation-based.
 - Each tree controls its own members, records, permissions, and visibility.
 - Person records remain local to their tree. Cross-tree identity matching is an explicit, administrator-approved link; it never merges records or grants automatic access.
-- The interface is planned in French and Malagasy.
+- The interface supports French and Malagasy.
 
-## Planned architecture
+## Repository
 
-This repository is intended to become a Bun-workspaces monorepo:
+This is a Bun-workspaces monorepo:
 
-- `apps/web`: React, TypeScript, Vite, Tailwind CSS.
-- `apps/api`: NestJS, TypeScript, REST API and OpenAPI documentation.
-- `packages/database`: Prisma schema and PostgreSQL migrations.
+- `apps/web`: React 19, TypeScript, Vite, Tailwind CSS 4 — frontend first.
+- `apps/api`: planned NestJS REST API (not implemented yet).
+- `packages/database`: Prisma schema baseline (not connected to an application yet).
 - `docs/`: product, architecture, data model, and security documentation.
 
-PostgreSQL (planned on Neon) is the primary database. Cloudinary is planned for media storage. Deployment is planned on Render.
+## Frontend development
 
-## Development
+Requirements: Bun 1.x and a modern browser.
 
-The `develop` branch is the integration branch. The `main` branch is reserved for stable releases.
+```bash
+bun install
+bun dev
+```
 
-Implementation details, setup instructions, and contribution guidelines will be added as the project is initialized.
+Open `http://localhost:5173`.
+
+Useful commands:
+
+```bash
+bun build
+bun typecheck
+```
+
+### Demo mode
+
+The first frontend iteration uses local fictitious data from `apps/web/src/data/mock.ts`. It does not call an API, connect to a database, authenticate users, or persist changes. Adding a person updates the current in-memory screen only; a refresh resets the demo.
+
+The initial workspace includes:
+- Family switcher with two sample families.
+- Overview dashboard and family activity.
+- Interactive people directory and add-person modal.
+- A first-generation tree visualization.
+- Events, gallery placeholder, and activity pages.
+- French / Malagasy interface toggle.
+- Responsive desktop and mobile navigation.
+
+Demo data is illustrative only. Do not enter real family or personal information.
+
+## Architecture and workflow
+
+- `main`: stable releases only.
+- `develop`: integration branch for ongoing work.
+- Build new work on `develop` or feature branches; do not push unapproved work to `main`.
+
+The frontend is intentionally being developed before API integration. Mock data should later be replaced behind typed data-access services without coupling page components to backend implementation details.
 
 ## Project status
 
-**Planning / repository initialization.** No production application or deployment is configured yet.
+**Frontend prototype in progress.** The current UI is a local demo. API, authentication, database migrations, media storage, and production deployment are not implemented.
