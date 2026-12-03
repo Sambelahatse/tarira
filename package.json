@@ -1,0 +1,10 @@
+{
+  "name": "tarira",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun --cwd apps/web dev",
+    "build": "bun --cwd apps/web build",
+    "typecheck": "bun --cwd apps/web typecheck"
+  }
+}
