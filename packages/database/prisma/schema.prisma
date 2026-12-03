@@ -213,14 +213,15 @@ model Family {
 model FamilyMembership {
   id        String           @id @default(uuid()) @db.Uuid
   familyId  String           @map("family_id") @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
+  userId    String?          @map("user_id") @db.Uuid
+  anonymizedAt DateTime?     @map("anonymized_at") @db.Timestamptz(3)
   role      MembershipRole
   status    MembershipStatus @default(ACTIVE)
   joinedAt  DateTime         @default(now()) @map("joined_at") @db.Timestamptz(3)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   family    Family           @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@unique([familyId, userId])
   @@index([userId, status])
@@ -235,13 +236,13 @@ model FamilyInvitation {
   proposedRole   MembershipRole   @map("proposed_role")
   tokenHash      String           @unique @map("token_hash") @db.VarChar(255)
   status         InvitationStatus @default(PENDING)
-  invitedByUserId String          @map("invited_by_user_id") @db.Uuid
+  invitedByUserId String?         @map("invited_by_user_id") @db.Uuid
   expiresAt      DateTime         @map("expires_at") @db.Timestamptz(3)
   acceptedAt     DateTime?        @map("accepted_at") @db.Timestamptz(3)
   revokedAt      DateTime?        @map("revoked_at") @db.Timestamptz(3)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   family         Family           @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  invitedBy      User             @relation("InvitationSender", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+  invitedBy      User?            @relation("InvitationSender", fields: [invitedByUserId], references: [id], onDelete: SetNull)
 
   @@index([familyId, status, expiresAt])
   @@index([email, status])
@@ -295,13 +296,13 @@ model PersonAccessGrant {
   familyId       String    @map("family_id") @db.Uuid
   personId       String    @map("person_id") @db.Uuid
   userId         String    @map("user_id") @db.Uuid
-  grantedByUserId String   @map("granted_by_user_id") @db.Uuid
+  grantedByUserId String?  @map("granted_by_user_id") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
   family         Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
   person         Person    @relation(fields: [personId, familyId], references: [id, familyId], onDelete: Cascade)
   user           User      @relation("GrantRecipient", fields: [userId], references: [id], onDelete: Cascade)
-  grantedBy      User      @relation("GrantIssuer", fields: [grantedByUserId], references: [id], onDelete: Restrict)
+  grantedBy      User?     @relation("GrantIssuer", fields: [grantedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([personId, userId])
   @@index([familyId, userId, revokedAt])
@@ -398,7 +399,7 @@ model PersonLink {
   targetFamilyId      String           @map("target_family_id") @db.Uuid
   targetPersonId      String           @map("target_person_id") @db.Uuid
   status              PersonLinkStatus @default(PENDING)
-  requestedByUserId   String           @map("requested_by_user_id") @db.Uuid
+  requestedByUserId   String?          @map("requested_by_user_id") @db.Uuid
   sourceApprovedByUserId String?       @map("source_approved_by_user_id") @db.Uuid
   targetApprovedByUserId String?       @map("target_approved_by_user_id") @db.Uuid
   rejectedByUserId    String?          @map("rejected_by_user_id") @db.Uuid
@@ -413,7 +414,7 @@ model PersonLink {
   targetFamily        Family           @relation("LinkTargetFamily", fields: [targetFamilyId], references: [id], onDelete: Cascade)
   sourcePerson        Person           @relation("LinkSourcePerson", fields: [sourcePersonId, sourceFamilyId], references: [id, familyId], onDelete: Cascade)
   targetPerson        Person           @relation("LinkTargetPerson", fields: [targetPersonId, targetFamilyId], references: [id, familyId], onDelete: Cascade)
-  requestedBy         User             @relation("PersonLinkRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  requestedBy         User?            @relation("PersonLinkRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
   sourceApprovedBy    User?            @relation("SourceLinkApprover", fields: [sourceApprovedByUserId], references: [id], onDelete: SetNull)
   targetApprovedBy    User?            @relation("TargetLinkApprover", fields: [targetApprovedByUserId], references: [id], onDelete: SetNull)
   rejectedBy          User?            @relation("PersonLinkRejector", fields: [rejectedByUserId], references: [id], onDelete: SetNull)
