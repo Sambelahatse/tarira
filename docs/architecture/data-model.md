@@ -15,6 +15,10 @@
 
 ## 2. Entities
 
+### Account deletion requests
+
+Account deletion is a user-initiated, delayed process. The user must explicitly confirm the request by entering the exact phrase `sudo delete my account`. Starting the request begins a 30-calendar-day reflection period; the user may cancel it during that period. Do not permanently delete the account before the period ends. Before accepting or completing the request, inspect every family tree created/owned by the account. If the user is the only active administrator of any such tree, block the deletion request from proceeding until another existing active member has been promoted to active `admin` for that tree. Never leave a family without at least one active administrator. The user must resolve every affected tree; Tarira must not automatically transfer ownership or silently delete a tree. After all affected trees have another active administrator, the deletion request may proceed through the remaining reflection period. Define the detailed data-retention, anonymization, and deletion treatment for genealogical records, comments, audit logs, and shared content before implementing permanent account deletion; do not assume that removing the user account automatically removes shared family data.
+
 ### `users`
 
 Authenticated Tarira accounts.
