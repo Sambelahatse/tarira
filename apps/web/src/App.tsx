@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
-  Activity, Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight,
-  CircleHelp, Command, Crown, Ellipsis, Filter, GitBranch, Globe2, Home,
-  Image, Languages, LayoutDashboard, LockKeyhole, LogOut, Menu, MessageCircle,
+  Activity, Bell, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Crown,
+  Ellipsis, Filter, GitBranch, Globe2, Image, LayoutDashboard, LockKeyhole, Menu, MessageCircle,
   Plus, Search, Settings, ShieldCheck, Sparkles, TreeDeciduous, Users, X,
 } from "lucide-react";
 import { activities, events, families, people } from "./data/mock";
@@ -135,13 +135,13 @@ function App() {
   );
 }
 
-function PageHeading({ eyebrow, title, subtitle, action }: { eyebrow: string; title: string; subtitle: string; action?: React.ReactNode }) {
+function PageHeading({ eyebrow, title, subtitle, action }: { eyebrow: string; title: string; subtitle: string; action?: ReactNode }) {
   return <div className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>{action}</div>;
 }
 
 function Overview({ t, family, setPage, onAdd }: { t: typeof copy.fr; family: typeof families[number]; setPage: (page: Page) => void; onAdd: () => void }) {
   return <>
-    <PageHeading eyebrow="MARDI 03 DÉCEMBRE 2026" title={t.welcome} subtitle={t.subtitle} action={<button className="btn-primary" onClick={onAdd}><Plus size={17}/>{t.addPerson}</button>}/>
+    <PageHeading eyebrow="JEUDI 03 DÉCEMBRE 2026" title={t.welcome} subtitle={t.subtitle} action={<button className="btn-primary" onClick={onAdd}><Plus size={17}/>{t.addPerson}</button>}/>
     <div className="stats-grid">
       <Stat icon={Users} label={t.peopleCount} value={String(family.people)} trend="+12 ce mois" tone="green"/>
       <Stat icon={UserIcon} label={t.members} value={String(family.members)} trend="2 administrateurs" tone="blue"/>
@@ -160,7 +160,7 @@ function Overview({ t, family, setPage, onAdd }: { t: typeof copy.fr; family: ty
 function Stat({ icon: Icon, label, value, trend, tone }: { icon: typeof Users; label: string; value: string; trend: string; tone: string }) {
   return <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={19}/></div><span>{label}</span><strong>{value}</strong><small>{trend}</small></div>;
 }
-function UserIcon(props: React.ComponentProps<typeof Users>) { return <Users {...props}/>; }
+function UserIcon(props: ComponentProps<typeof Users>) { return <Users {...props}/>; }
 
 function MiniTree() {
   return <div className="mini-tree"><div className="tree-branch top-branch"><PersonNode initials="JA" name="Jean Andrian" tone="sage"/><PersonNode initials="MR" name="Marie Razafy" tone="rose"/></div><div className="tree-lines"><span/><span/><i/></div><div className="tree-branch mid-branch"><PersonNode initials="HA" name="Hery Andrian" tone="blue"/><PersonNode initials="V" name="Voahirana" tone="peach"/></div><div className="tree-lines lower"><span/><span/><i/></div><div className="tree-branch bottom-branch"><PersonNode initials="MA" name="Mika Andrian" tone="lavender"/><PersonNode initials="FA" name="Fara Andrian" tone="mint"/></div></div>;
