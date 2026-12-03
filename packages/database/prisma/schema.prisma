@@ -281,7 +281,6 @@ model Person {
   unionParticipants UnionParticipant[]
   eventParticipants FamilyEventPerson[]
   mediaAssociations PersonMedia[]
-  comments          Comment[]        @relation("CommentPerson")
   sourceLinks       PersonLink[]     @relation("LinkSourcePerson")
   targetLinks       PersonLink[]     @relation("LinkTargetPerson")
 
@@ -442,7 +441,6 @@ model FamilyEvent {
   createdBy     User?           @relation("EventCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   participants  FamilyEventPerson[]
   media         EventMedia[]
-  comments      Comment[]       @relation("CommentEvent")
 
   @@unique([id, familyId])
   @@index([familyId, archivedAt, eventDateValue])
@@ -481,7 +479,6 @@ model MediaAsset {
   uploadedBy       User?        @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
   people           PersonMedia[]
   events           EventMedia[]
-  comments         Comment[]    @relation("CommentMedia")
 
   @@unique([provider, providerAssetId])
   @@unique([id, familyId])
@@ -520,9 +517,8 @@ model EventMedia {
 model Comment {
   id               String        @id @default(uuid()) @db.Uuid
   familyId         String        @map("family_id") @db.Uuid
-  personId         String?       @map("person_id") @db.Uuid
-  eventId          String?       @map("event_id") @db.Uuid
-  mediaAssetId     String?       @map("media_asset_id") @db.Uuid
+  targetType       String        @map("target_type") @db.VarChar(40)
+  targetId         String        @map("target_id") @db.Uuid
   authorUserId     String?       @map("author_user_id") @db.Uuid
   body             String        @db.VarChar(4000)
   status           CommentStatus @default(VISIBLE)
@@ -531,15 +527,10 @@ model Comment {
   hiddenAt         DateTime?     @map("hidden_at") @db.Timestamptz(3)
   hiddenByUserId   String?       @map("hidden_by_user_id") @db.Uuid
   family           Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  person           Person?       @relation("CommentPerson", fields: [personId, familyId], references: [id, familyId], onDelete: Cascade)
-  event            FamilyEvent?  @relation("CommentEvent", fields: [eventId, familyId], references: [id, familyId], onDelete: Cascade)
-  mediaAsset       MediaAsset?   @relation("CommentMedia", fields: [mediaAssetId, familyId], references: [id, familyId], onDelete: Cascade)
   author           User?         @relation("CommentAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
   hiddenBy         User?         @relation("CommentModerator", fields: [hiddenByUserId], references: [id], onDelete: SetNull)
 
-  @@index([familyId, personId, createdAt])
-  @@index([familyId, eventId, createdAt])
-  @@index([familyId, mediaAssetId, createdAt])
+  @@index([familyId, targetType, targetId, createdAt])
   @@map("comments")
 }
 
