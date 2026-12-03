@@ -28,7 +28,7 @@ Suggested fields:
 - `email_verified_at`
 - `created_at`, `updated_at`, `deleted_at`
 
-Authentication credentials must never be stored in plaintext. The initial release uses email/password authentication, with email verification and a secure password-reset flow. Google sign-in is deferred to a later release; keep the account identity model extensible so a Google identity can later be linked to an existing user without duplicating the account or its family memberships.
+Authentication credentials must never be stored in plaintext. The initial release uses email/password authentication. Email verification is optional: an unverified user may access and use their account and family tree; verification is encouraged as a security and account-recovery aid, not a prerequisite for ordinary access. Provide a secure password-reset flow using an appropriate proof of control over the account's email address. Google sign-in is deferred to a later release; keep the account identity model extensible so a Google identity can later be linked to an existing user without duplicating the account or its family memberships.
 
 ### `families`
 
