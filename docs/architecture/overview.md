@@ -82,6 +82,7 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 - Replace the deleted user's visible authorship/attribution with the neutral label `Ancien membre` in relevant records and history. Remove the account identity and authentication data (credentials, sessions, and account contact details), and do not expose or retain unnecessary information that could identify the former account owner.
 - For trees created/owned by other accounts that the deleted user had joined by invitation, revoke the user's access immediately but let each affected family administrator decide whether the anonymized historical membership entry is removed or retained under the label `Ancien membre`. This is a decision about historical membership display only; it never preserves access or delays account deletion, and no former email or other identifying account data may remain in that history.
 - Keep affected family trees operational under their remaining active administrators. Account deletion must not silently delete a tree or transfer its administration; the existing prerequisite requires another active admin in every tree created/owned by the account.
+- After permanent deletion, reserve the former email address against reuse for 7 additional calendar days. After that cooldown, allow a new account to register with the same address. Enforce the cooldown without retaining the deleted account's identifying data, for example through a keyed, non-reversible address digest with tightly limited retention.
 
 ## 5. API domain modules
 
