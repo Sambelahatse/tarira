@@ -1,0 +1,6 @@
+{
+  "name": "@tarira/database",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tarira database schema package; application integration is deferred."
+}
