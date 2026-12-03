@@ -56,7 +56,14 @@ Avoid creating shared packages until there is a real shared use case. Keep domai
 
 Bun is the package manager and workspace tool. Runtime compatibility will be tested before choosing Bun as the API runtime; the initial deployment target for NestJS is Node.js.
 
-## 4. API domain modules
+## 4. Authentication baseline
+
+- The initial release uses email and password for account registration and sign-in.
+- Verify email addresses and provide a secure password-reset flow.
+- Store passwords only as secure, salted password hashes; never store plaintext passwords.
+- Google sign-in is explicitly deferred to a later release. Design the account identity model so a Google identity can be linked to an existing account later without creating duplicate accounts or losing family memberships.
+
+## 5. API domain modules
 
 - Authentication and account lifecycle
 - Families and memberships
@@ -72,7 +79,7 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 
 Every family-scoped query must be authorized against the authenticated user's active membership and role. Never trust a client-supplied family ID as proof of access.
 
-## 5. Security invariants
+## 6. Security invariants
 
 - A family is a tenant and a data-isolation boundary.
 - Membership is explicit and scoped to a family.
@@ -85,7 +92,7 @@ Every family-scoped query must be authorized against the authenticated user's ac
 - Sensitive mutations are recorded in an audit log.
 - Authorization is enforced in the API, not only in the UI.
 
-## 6. Repository workflow
+## 7. Repository workflow
 
 - `main`: stable, releasable code.
 - `develop`: integration branch for ongoing work.
@@ -94,11 +101,11 @@ Every family-scoped query must be authorized against the authenticated user's ac
 
 Changes should be proposed through pull requests. CI checks and branch protection will be configured before the first substantial implementation merge.
 
-## 7. Open decisions
+## 8. Open decisions
 
 The following should be decided before implementing the corresponding feature:
 
-- Authentication provider and account recovery flow.
+- Google sign-in is deferred; the initial release uses email/password authentication. The exact email verification and password recovery implementation details should be finalized during auth design.
 - Exact privacy levels and consent rules for living people.
 - Whether family administrators can configure custom roles.
 - Media retention, quotas, and export formats.
