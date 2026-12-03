@@ -59,6 +59,7 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 ## 4. Authentication baseline
 
 - The initial release uses email and password for account registration and sign-in.
+- After multiple failed password attempts, require a CAPTCHA challenge before further sign-in attempts. Trigger it using an adaptive threshold and available risk signals; do not lock or temporarily disable the account solely due to repeated incorrect passwords. Keep this challenge distinct from general infrastructure-level rate limiting and abuse prevention, and do not reveal internal thresholds or risk decisions.
 - Authenticated sessions expire after 7 days from creation. This is a maximum absolute lifetime, not an inactivity-only timeout; users must sign in again after expiry, and sessions must not be silently extended beyond the seven-day limit.
 - Allow simultaneous sign-in on multiple devices without a product-imposed device-count limit. Maintain independent sessions per device so each can be managed or revoked separately; a successful password reset revokes every session across all devices.
 - Provide account security settings that list the user's active sessions with device type/operating system, browser, and last activity where available. Clearly identify the current session and allow immediate individual revocation; revoking one device must not sign out other devices. Users may inspect and revoke only their own sessions.
