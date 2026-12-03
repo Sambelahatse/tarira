@@ -60,7 +60,7 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 
 - The initial release uses email and password for account registration and sign-in.
 - Email verification is optional: users may access and use their account and family tree without verifying their address. Offer verification as a security and account-recovery aid, but do not block ordinary access solely because the address is unverified.
-- Password recovery uses a time-limited, single-use reset link sent by email. The user opens the link, returns to a Tarira password-reset page, enters and confirms a new password, and the link is invalidated after successful use.
+- Password recovery uses a single-use reset link sent by email, valid for 30 minutes. The user opens the link, returns to a Tarira password-reset page, enters and confirms a new password, and the link is invalidated immediately after successful use. Expired links cannot be reused; the user must request a new one.
 - Store passwords only as secure, salted password hashes; never store plaintext passwords.
 - Google sign-in is explicitly deferred to a later release. Design the account identity model so a Google identity can be linked to an existing account later without creating duplicate accounts or losing family memberships.
 
@@ -106,7 +106,7 @@ Changes should be proposed through pull requests. CI checks and branch protectio
 
 The following should be decided before implementing the corresponding feature:
 
-- Google sign-in is deferred; the initial release uses email/password authentication. The exact email verification and password recovery implementation details should be finalized during auth design.
+- Google sign-in is deferred; the initial release uses email/password authentication. Email verification is optional, and password recovery uses a 30-minute, single-use email link.
 - Exact privacy levels and consent rules for living people.
 - Whether family administrators can configure custom roles.
 - Media retention, quotas, and export formats.
