@@ -73,7 +73,7 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 ## Account deletion policy
 
 - Account deletion requires an explicit confirmation phrase: `sudo delete my account`.
-- A confirmed request enters a 30-calendar-day reflection period. The user may cancel during this period; permanent deletion must not occur before it ends.
+- A confirmed request enters a 30-calendar-day reflection period. The user may cancel during this period by providing their current password and entering the exact phrase `sudo cancel account deletion`; on success, cancel the pending request immediately and preserve the account and its access; permanent deletion must not occur before it ends.
 - Before the request can proceed, check every tree created/owned by the account. If the user is the only active administrator of any tree, require them to promote another existing active member to active `admin` first.
 - Do not automatically transfer administration or delete a family tree to make account deletion possible. Every affected tree must retain at least one active administrator.
 - Detailed retention, anonymization, and deletion rules for shared genealogical data and audit history remain to be specified before implementation.
