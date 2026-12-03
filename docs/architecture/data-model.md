@@ -30,6 +30,21 @@ Suggested fields:
 
 Authentication credentials must never be stored in plaintext. The initial release uses email/password authentication. Authenticated sessions have a maximum absolute lifetime of 7 days from creation; after expiry, the user must authenticate again. Do not silently extend a session beyond this seven-day lifetime. A user may maintain authenticated sessions on multiple devices simultaneously without a product-imposed device-count limit. Track and revoke each device session independently; password reset revokes all sessions across devices. Email verification is optional: an unverified user may access and use their account and family tree; verification is encouraged as a security and account-recovery aid, not a prerequisite for ordinary access. Password recovery uses a time-limited, single-use reset link sent to the account email address. Opening the link redirects the user to a Tarira page where they enter and confirm a new password; after successful reset, the token is invalidated. Store only a secure hash of reset tokens. Each reset link is valid for 30 minutes, expires after that period, and can be used only once. After a successful reset, invalidate the link, revoke every existing authenticated session for that user across all devices, and create a fresh authenticated session for the device completing the reset; redirect that user to their Tarira family workspace. Protect password-reset requests with adaptive anti-abuse rate limiting rather than a single fixed quota. Evaluate signals such as normalized email address, source IP, request frequency, device/session signals where available, and suspicious automation patterns; apply proportionate temporary throttling or cooldowns and stronger challenges when warranted. Use shared/distributed counters so limits remain effective across API instances, and protect the email-delivery pipeline against bursts. Keep responses indistinguishable whether or not the email is registered, and do not expose internal risk decisions. Google sign-in is deferred to a later release; keep the account identity model extensible so a Google identity can later be linked to an existing user without duplicating the account or its family memberships.
 
+
+### `user_sessions`
+
+One independently revocable authenticated session per signed-in device/browser.
+
+Suggested fields:
+- `id` (UUID, primary key)
+- `user_id` (foreign key to `users`)
+- `token_hash` (unique; never store the raw session token)
+- `created_at`, `last_seen_at`, `expires_at`, `revoked_at`
+- `user_agent` or normalized device metadata sufficient to display device type, operating system, and browser where detectable
+- Optional security metadata such as a coarse IP address representation, subject to data-minimization and retention rules
+
+Users can view their own active sessions in account security settings, including device/OS, browser, and last activity where available. Identify the current session in that list and allow the user to revoke any individual session immediately. Revocation invalidates that session only; other devices remain signed in. Expired and revoked sessions are not active and must not be shown as active. Session records must be scoped to their owning user and never expose raw credentials. Password reset continues to revoke all sessions across devices.
+
 ### `families`
 
 One row per independent family tree.
