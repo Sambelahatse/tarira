@@ -76,7 +76,9 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 - A confirmed request enters a 30-calendar-day reflection period. The user may cancel during this period by providing their current password and entering the exact phrase `sudo cancel account deletion`; on success, cancel the pending request immediately and preserve the account and its access; permanent deletion must not occur before it ends.
 - Before the request can proceed, check every tree created/owned by the account. If the user is the only active administrator of any tree, require them to promote another existing active member to active `admin` first.
 - Do not automatically transfer administration or delete a family tree to make account deletion possible. Every affected tree must retain at least one active administrator.
-- Detailed retention, anonymization, and deletion rules for shared genealogical data and audit history remain to be specified before implementation.
+- When the 30-calendar-day reflection period ends, preserve genealogical records and shared contributions created by the deleted user in family trees where other members remain; do not remove shared people, relationships, events, media associations, comments, or retained contribution history just because the author account is deleted.
+- Replace the deleted user's visible authorship/attribution with the neutral label `Ancien membre` in relevant records and history. Remove the account identity and authentication data (credentials, sessions, and account contact details), and do not expose or retain unnecessary information that could identify the former account owner.
+- Keep affected family trees operational under their remaining active administrators. Account deletion must not silently delete a tree or transfer its administration; the existing prerequisite requires another active admin in every tree created/owned by the account.
 
 ## 5. API domain modules
 
