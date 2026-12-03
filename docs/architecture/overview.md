@@ -70,6 +70,14 @@ Bun is the package manager and workspace tool. Runtime compatibility will be tes
 - Store passwords only as secure, salted password hashes; never store plaintext passwords.
 - Google sign-in is explicitly deferred to a later release. Design the account identity model so a Google identity can be linked to an existing account later without creating duplicate accounts or losing family memberships.
 
+## Account deletion policy
+
+- Account deletion requires an explicit confirmation phrase: `sudo delete my account`.
+- A confirmed request enters a 30-calendar-day reflection period. The user may cancel during this period; permanent deletion must not occur before it ends.
+- Before the request can proceed, check every tree created/owned by the account. If the user is the only active administrator of any tree, require them to promote another existing active member to active `admin` first.
+- Do not automatically transfer administration or delete a family tree to make account deletion possible. Every affected tree must retain at least one active administrator.
+- Detailed retention, anonymization, and deletion rules for shared genealogical data and audit history remain to be specified before implementation.
+
 ## 5. API domain modules
 
 - Authentication and account lifecycle
