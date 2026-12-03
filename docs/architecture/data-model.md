@@ -43,7 +43,7 @@ Suggested fields:
 - `verification_token_hash` (unique; store only a secure hash, never the raw token)
 - `created_at`, `expires_at`, `consumed_at`, `cancelled_at`
 
-Require the user's current password before creating a pending email change. Send a single-use verification link to the proposed new address, valid for 30 minutes. Keep the existing account email unchanged and usable until the link is successfully verified; only then atomically replace the account email and mark the pending change consumed. Expired, consumed, or cancelled links cannot be reused; the user must request a fresh link after expiration. Do not reveal whether the proposed address is already associated with another account. Record the request and completion in the security audit trail.
+Require the user's current password before creating a pending email change. Send a single-use verification link to the proposed new address, valid for 30 minutes. Keep the existing account email unchanged and usable until the link is successfully verified; only then atomically replace the account email and mark the pending change consumed. Expired, consumed, or cancelled links cannot be reused; the user must request a fresh link after expiration. Do not reveal whether the proposed address is already associated with another account. Record the request and completion in the security audit trail. After a successful email change, create an account-level in-app security notification for the user; do not send an email notification to the previous address in the initial release.
 
 ### `user_sessions`
 
