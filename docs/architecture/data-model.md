@@ -384,7 +384,7 @@ Suggested fields:
 
 Notification rules:
 - Notifications are delivered and displayed only inside Tarira; do not send email or SMS in the initial version.
-- When a successful sign-in creates a session on a device not previously recognized for that user, create an in-app `new_device_login` notification for the account owner. Include only safe context such as device/browser and approximate activity time where available; do not include credentials, session tokens, or unnecessary precise location data. Email alerts for new-device sign-ins are deferred; they may be considered for a later release.
+- In the initial release, do not create a special notification or verification flow for a new or unfamiliar sign-in. The sign-in follows the ordinary email/password, CAPTCHA, and adaptive rate-limiting rules. An in-app unusual-sign-in notification may be considered in a later release.
 - Create notifications only for users who are authorized to know about the underlying action. Notification content and target links must not reveal protected person, event, or media information.
 - Re-check family membership and target visibility when a notification is opened. A notification must not grant access to a record.
 - When membership is suspended or ends, stop delivering new family notifications to that user and prevent access to protected notification details from that family.
