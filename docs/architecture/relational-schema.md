@@ -99,7 +99,7 @@ Keep `family_id` in every family-scoped query and mutation even when a globally 
 
 Prisma expresses most ordinary keys and indexes. Add the following in reviewed SQL migrations because they are cross-row, conditional, or polymorphic rules:
 
-1. **Comments target check:** exactly one valid target type/id pair; in the initial model target type is one of `PERSON`, `FAMILY_EVENT`, `MEDIA_ASSET`. Ensure the corresponding target exists in the same family in the service transaction. A polymorphic FK cannot be represented by one ordinary foreign key.
+1. **Comments target check:** constrain `target_type` to `PERSON`, `FAMILY_EVENT`, or `MEDIA_ASSET`. Because the target is polymorphic, a normal CHECK cannot verify its existence; validate target existence and same-family ownership in the service transaction (or use a carefully tested database trigger).
 2. **No self parent edge:** `parent_person_id <> child_person_id`.
 3. **No self cross-tree link:** `source_family_id <> target_family_id`; source and target person IDs must be from their corresponding family.
 4. **Date consistency:** when precision is `RANGE`, require an end date and ensure it is not earlier than the start; for non-range precision, reject inappropriate end values. Enforce valid combinations in DTO/domain validation and, where practical, SQL checks.
